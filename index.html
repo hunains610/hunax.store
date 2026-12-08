@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUNAX | Luxury & Branded Multi-Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.6; }
+    }
+    .animate-pulse-dot {
+      animation: pulseDot 1.6s infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-900">
+
+  <!-- FAKE SMS OTP NOTIFICATION POPUP -->
+  <div id="fakeOtpBanner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] w-[92%] max-w-md bg-slate-900 text-white border border-slate-700 rounded-2xl shadow-2xl p-4 transform -translate-y-40 opacity-0 transition-all duration-500">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+        <i class="fa-solid fa-comment-sms text-lg"></i>
+      </div>
+      <div class="flex-1">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Messages • Now</span>
+          <button onclick="hideFakeSms()" class="text-slate-400 hover:text-white text-xs">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <p class="text-xs text-slate-300 mt-1">
+          Your <span class="text-white font-bold">HUNAX</span> login verification code is 
+          <span id="popupOtpCode" class="inline-block bg-amber-400 text-slate-950 font-extrabold px-2 py-0.5 rounded mx-1 tracking-widest">4829</span>. Valid for 5 mins.
+        </p>
+        <button onclick="autoFillOtp()" class="mt-2 text-xs font-bold text-amber-400 hover:underline flex items-center gap-1">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Tap to Auto-Fill OTP
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STARTING MOBILE NUMBER + OTP LOGIN SCREEN -->
+  <div id="loginOverlay" class="fixed inset-0 z-[60] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+      
+      <div class="bg-slate-950 text-white p-7 text-center">
+        <div class="w-12 h-12 bg-amber-400 text-slate-950 flex items-center justify-center rounded-2xl font-extrabold text-2xl mx-auto mb-3 shadow-lg">
+          H
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight">Welcome to HUNAX</h1>
+        <p class="text-xs text-slate-400 mt-1">Luxury Apparel • Sneakers • Horology</p>
+      </div>
+
+      <!-- Step 1: Mobile Number Input -->
+      <div id="mobileStep" class="p-7 space-y-5">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Sign in with Mobile</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Enter your 10-digit mobile number to receive a one-time password.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Mobile Number</label>
+          <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden focus-within:border-slate-950 focus-within:ring-2 focus-within:ring-slate-950/10">
+            <span class="px-3.5 py-3 bg-slate-100 text-slate-700 font-bold text-sm border-r border-slate-300">+91</span>
+            <input 
+              type="tel" 
+              inputmode="numeric"
+              pattern="[0-9]*"
+              id="loginMobileInput" 
+              maxlength="10"
+              placeholder="98765 43210"
+              oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+              class="w-full px-3.5 py-3 text-sm font-semibold outline-none tracking-wider"
+            />
+          </div>
+          <p id="mobileError" class="text-xs text-red-600 font-medium mt-1.5 hidden">Please enter a valid 10-digit mobile number.</p>
+        </div>
+
+        <button onclick="sendOtp()" class="w-full py-3.5 bg-slate-950 text-white font-bold text-sm rounded-xl hover:bg-amber-400 hover:text-slate-950 transition shadow-md">
+          Get OTP
+        </button>
+      </div>
+
+      <!-- Step 2: OTP Verification -->
+      <div id="otpStep" class="p-7 space-y-5 hidden">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Verify OTP</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Sent to <span id="displayPhone" class="font-bold text-slate-900">+91 9876543210</span></p>
+          </div>
+          <button onclick="backToMobile()" class="text-xs font-bold text-amber-600 hover:underline">Change</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Enter 4-Digit OTP</label>
+          <div class="grid grid-cols-4 gap-3">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="1" class="otp-box w-full h-14 text-center text-xl font-extrabold border border-slate-300 rounded-xl focus:border-slate-950 outline-none" oninput="moveNext(this, 0)" />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-box w-full h-14 text-center text-xl font-extrabold border border-slate-300 rounded-xl focus:border-slate-950 outline-none" oninput="moveNext(this, 1)" />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-box w-full h-14 text-center text-xl font-extrabold border border-slate-300 rounded-xl focus:border-slate-950 outline-none" oninput="moveNext(this, 2)" />
+            <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-box w-full h-14 text-center text-xl font-extrabold border border-slate-300 rounded-xl focus:border-slate-950 outline-none" oninput="moveNext(this, 3)" />
+          </div>
+          <p id="otpError" class="text-xs text-red-600 font-medium mt-2 hidden">Invalid OTP. Check the popup at the top!</p>
+        </div>
+
+        <button onclick="verifyOtp()" class="w-full py-3.5 bg-slate-950 text-white font-bold text-sm rounded-xl hover:bg-amber-400 hover:text-slate-950 transition shadow-md">
+          Verify & Enter Store
+        </button>
+
+        <div class="text-center">
+          <button onclick="triggerFakeSmsPopup()" class="text-xs font-semibold text-slate-500 hover:text-slate-900">
+            Didn't see it? <span class="underline text-amber-600">Show OTP Popup Again</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Announcement Bar -->
+  <div class="bg-slate-950 text-white text-xs py-2 text-center tracking-wider uppercase font-semibold">
+    Free Express Shipping on Orders Above ₹2,999 | 100% Authentic Luxury & Streetwear
+  </div>
+
+  <!-- Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        
+        <!-- Logo -->
+        <div class="flex items-center gap-2 cursor-pointer" onclick="resetFilters()">
+          <div class="w-9 h-9 bg-slate-950 text-white flex items-center justify-center rounded-lg font-extrabold text-xl tracking-tighter">
+            H
+          </div>
+          <span class="text-2xl font-extrabold tracking-tight text-slate-950">HUNAX</span>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="flex-1 max-w-md hidden md:block">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input 
+              type="text" 
+              id="searchInput"
+              oninput="handleSearch(this.value)"
+              placeholder="Search Adidas, Nike, Calvin Klein, Rolex, Shoes..." 
+              class="w-full pl-10 pr-4 py-2 bg-slate-100 border border-transparent focus:border-slate-300 focus:bg-white rounded-full text-sm outline-none transition"
+            />
+          </div>
+        </div>
+
+        <!-- Actions: Track Order, About Link, Phone Badge, Cart -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="openTrackModal()" class="flex items-center gap-1.5 bg-amber-400/20 hover:bg-amber-400 text-slate-950 px-3 py-1.5 rounded-full text-xs font-bold transition">
+            <i class="fa-solid fa-house-circle-check text-amber-600"></i>
+            <span>Track Home Delivery</span>
+          </button>
+
+          <a href="#about-hunax" class="hidden lg:inline-block text-xs font-bold text-slate-600 hover:text-slate-950 px-2">
+            About Us
+          </a>
+
+          <div id="userPhoneBadge" class="hidden xl:flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-full text-xs font-bold text-slate-700">
+            <i class="fa-solid fa-circle-check text-emerald-500"></i>
+            <span id="navPhoneText">+91 9876543210</span>
+          </div>
+
+          <button onclick="logout()" title="Switch Mobile Number" class="text-xs font-semibold text-slate-500 hover:text-slate-950 px-1.5 py-1">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+
+          <button onclick="toggleCart()" class="relative p-2 text-slate-700 hover:text-slate-950 transition">
+            <i class="fa-solid fa-bag-shopping text-xl"></i>
+            <span id="cartCount" class="absolute -top-0.5 -right-0.5 bg-amber-500 text-slate-950 text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center">
+              0
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Search -->
+      <div class="pb-3 md:hidden">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input 
+            type="text" 
+            oninput="handleSearch(this.value)"
+            placeholder="Search brands, shoes, watches..." 
+            class="w-full pl-10 pr-4 py-2 bg-slate-100 rounded-full text-sm outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="bg-slate-950 text-white relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 flex flex-col md:flex-row items-center justify-between gap-8">
+      <div class="max-w-xl space-y-4 z-10">
+        <span class="inline-block px-3 py-1 bg-amber-500/20 text-amber-400 text-xs font-bold uppercase tracking-widest rounded-full">
+          2026 Multi-Brand Edit
+        </span>
+        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-tight">
+          Elevate Your Wardrobe With <span class="text-amber-400">HUNAX.</span>
+        </h1>
+        <p class="text-slate-300 text-sm md:text-base">
+          Shop curated branded T-shirts, tailored check & plain shirts, performance sports shoes, handcrafted formals, and iconic luxury timepieces—delivered straight to your home.
+        </p>
+        <div class="pt-2 flex flex-wrap gap-3">
+          <a href="#catalog" class="px-6 py-3 bg-white text-slate-950 font-bold text-sm rounded-full hover:bg-amber-400 transition">
+            Explore Collection
+          </a>
+          <button onclick="openTrackModal()" class="px-6 py-3 bg-slate-800 text-white font-semibold text-sm rounded-full hover:bg-slate-700 transition flex items-center gap-2">
+            <i class="fa-solid fa-truck-fast text-amber-400"></i> Where Will My Order Arrive?
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 w-full md:w-96 z-10">
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800">
+          <p class="text-amber-400 font-bold text-lg">10+ Brands</p>
+          <p class="text-xs text-slate-400 mt-1">Nike, Adidas, CK, New Balance, The Bear House & more</p>
+        </div>
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800">
+          <p class="text-amber-400 font-bold text-lg">Apparel</p>
+          <p class="text-xs text-slate-400 mt-1">Graphic Tees, Oversized, Check & Plain Shirts</p>
+        </div>
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800">
+          <p class="text-amber-400 font-bold text-lg">Footwear</p>
+          <p class="text-xs text-slate-400 mt-1">Running Sneakers & Leather Formals</p>
+        </div>
+        <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800">
+          <p class="text-amber-400 font-bold text-lg">Horology</p>
+          <p class="text-xs text-slate-400 mt-1">Chronographs & Automatic Luxury Watches</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Catalog Section -->
+  <main id="catalog" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    
+    <!-- Category Pills -->
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4" id="categoryTabs"></div>
+
+    <!-- Brand Filter Bar & Sort -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 border-y border-slate-200 mb-8">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <span class="text-xs font-bold uppercase text-slate-400 mr-1">Brands:</span>
+        <div id="brandFilters" class="flex items-center gap-2"></div>
+      </div>
+
+      <div class="flex items-center gap-2 self-end sm:self-auto">
+        <label class="text-xs font-semibold text-slate-500">Sort:</label>
+        <select id="sortSelect" onchange="renderProducts()" class="text-sm bg-white border border-slate-200 rounded-lg px-3 py-1.5 outline-none focus:border-slate-400">
+          <option value="featured">Featured</option>
+          <option value="low">Price: Low to High</option>
+          <option value="high">Price: High to Low</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Results Header -->
+    <div class="flex items-center justify-between mb-6">
+      <h2 id="activeHeading" class="text-xl font-bold text-slate-900">All Products</h2>
+      <span id="productCount" class="text-sm text-slate-500 font-medium"></span>
+    </div>
+
+    <!-- Product Grid -->
+    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+
+  </main>
+
+  <!-- ABOUT HUNAX & LEADERSHIP TEAM SECTION -->
+  <section id="about-hunax" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+    <div class="bg-white rounded-3xl border border-slate-200 p-8 md:p-12 shadow-xs">
+      <div class="max-w-2xl mb-10">
+        <span class="inline-block px-3 py-1 bg-slate-950 text-amber-400 text-xs font-bold uppercase tracking-widest rounded-full mb-3">
+          About HUNAX
+        </span>
+        <h2 class="text-3xl font-extrabold text-slate-950 tracking-tight">Driven by Style, Precision & Leadership</h2>
+        <p class="text-sm text-slate-600 mt-3 leading-relaxed">
+          HUNAX is built to bring authentic international sportswear, crisp casual and formal apparel, and timeless luxury horology directly to your doorstep with express home delivery.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- CEO -->
+        <div class="bg-slate-950 text-white p-6 rounded-2xl border border-slate-800 relative overflow-hidden">
+          <div class="w-12 h-12 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold text-lg mb-4">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">Chief Executive Officer (CEO)</span>
+          <h3 class="text-2xl font-extrabold mt-1 tracking-tight">SAQ</h3>
+          <p class="text-sm font-semibold text-white mt-1">Syed Abdul Qaliq Hunain</p>
+          <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+            Founder & visionary behind HUNAX, leading global brand partnerships, luxury curation, and customer experience.
+          </p>
+        </div>
+
+        <!-- Director -->
+        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+          <div class="w-12 h-12 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center font-extrabold text-lg mb-4">
+            <i class="fa-solid fa-briefcase"></i>
+          </div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-amber-600">Director</span>
+          <h3 class="text-2xl font-extrabold text-slate-950 mt-1 tracking-tight">Afnan Ali</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            Overseeing nationwide retail operations, supply chain logistics, and express home-delivery fulfillment.
+          </p>
+        </div>
+
+        <!-- Manager -->
+        <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200">
+          <div class="w-12 h-12 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center font-extrabold text-lg mb-4">
+            <i class="fa-solid fa-user-tie"></i>
+          </div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-amber-600">Manager</span>
+          <h3 class="text-2xl font-extrabold text-slate-950 mt-1 tracking-tight">Ehsaan Ul Haque</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            Coordinating executive operations, client concierge support, and order dispatch quality assurance.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slide-over Shopping Cart -->
+  <div id="cartDrawer" class="fixed inset-0 z-50 hidden">
+    <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onclick="toggleCart()"></div>
+    <div class="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col z-10">
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-lg font-bold">Your HUNAX Bag</h3>
+        <button onclick="toggleCart()" class="p-2 text-slate-400 hover:text-slate-900">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <div id="cartItems" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+      <div class="p-5 border-t border-slate-200 bg-slate-50 space-y-4">
+        <div class="flex items-center justify-between text-base font-bold">
+          <span>Subtotal</span>
+          <span id="cartTotal">₹0</span>
+        </div>
+        <button onclick="openCheckoutModal()" class="w-full py-3.5 bg-slate-950 text-white font-bold rounded-xl hover:bg-amber-400 hover:text-slate-950 transition">
+          Proceed to Checkout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL (WITH CURRENT LOCATION, MOBILE NUMBER & ADDRESS) -->
+  <div id="checkoutModal" class="fixed inset-0 z-[55] hidden flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs" onclick="closeCheckoutModal()"></div>
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden z-10 border border-slate-200 max-h-[92vh] flex flex-col">
+      
+      <div class="p-5 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold">Delivery & Checkout</h3>
+          <p class="text-xs text-slate-400">Complete your delivery details for HUNAX Express</p>
+        </div>
+        <button onclick="closeCheckoutModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <!-- Mobile Number -->
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Contact Mobile Number *</label>
+          <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden focus-within:border-slate-950">
+            <span class="px-3 py-2.5 bg-slate-100 text-slate-700 font-bold text-xs border-r border-slate-300">+91</span>
+            <input 
+              type="tel" 
+              inputmode="numeric"
+              pattern="[0-9]*"
+              id="checkoutMobile" 
+              maxlength="10"
+              oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+              placeholder="Enter 10-digit mobile number"
+              class="w-full px-3 py-2.5 text-sm font-semibold outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- Current Location Detection -->
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-slate-900">Current GPS Location</p>
+              <p class="text-[11px] text-slate-500">Auto-detect city, area & coordinates</p>
+            </div>
+            <button type="button" onclick="detectCurrentLocation()" id="locateBtn" class="px-3.5 py-2 bg-slate-950 text-white text-xs font-bold rounded-xl hover:bg-amber-400 hover:text-slate-950 transition flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-location-crosshairs"></i> Use Current Location
+            </button>
+          </div>
+          <input 
+            type="text" 
+            id="checkoutLocation" 
+            placeholder="Detected area / city / coordinates will appear here..."
+            class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium outline-none focus:border-slate-950"
+          />
+        </div>
+
+        <!-- Full Street Address -->
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Full Home Delivery Address *</label>
+          <textarea 
+            id="checkoutAddress" 
+            rows="3" 
+            placeholder="House/Flat No., Building Name, Street, Landmark, Pincode..."
+            class="w-full p-3 border border-slate-300 rounded-xl text-sm outline-none focus:border-slate-950"
+          ></textarea>
+        </div>
+
+        <!-- Order Summary Box -->
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-700">Total Payable (<span id="checkoutItemCount">0</span> items)</p>
+            <p class="text-[11px] text-slate-500">Cash on Delivery / UPI Available</p>
+          </div>
+          <span id="checkoutTotalAmount" class="text-lg font-extrabold text-slate-950">₹0</span>
+        </div>
+      </div>
+
+      <div class="p-5 border-t border-slate-200 bg-slate-50">
+        <button onclick="confirmOrder()" class="w-full py-3.5 bg-slate-950 text-white font-bold text-sm rounded-xl hover:bg-amber-400 hover:text-slate-950 transition shadow-md">
+          Place Order Now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME ARRIVAL & LIVE ORDER TRACKER MODAL -->
+  <div id="trackOrderModal" class="fixed inset-0 z-[58] hidden flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs" onclick="closeTrackModal()"></div>
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden z-10 border border-slate-200 max-h-[92vh] flex flex-col">
+      
+      <div class="p-5 bg-slate-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-house-chimney"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold">Home Delivery Arrival</h3>
+            <p id="trackOrderId" class="text-[11px] text-amber-400 font-semibold">Order #HNX-88421</p>
+          </div>
+        </div>
+        <button onclick="closeTrackModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <div id="trackModalBody" class="p-6 overflow-y-auto space-y-5">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <button onclick="simulateNextDeliveryStep()" id="simulateStepBtn" class="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-bold rounded-xl transition">
+          Simulate Next Stage
+        </button>
+        <button onclick="closeTrackModal()" class="px-6 py-2.5 bg-slate-950 text-white text-xs font-bold rounded-xl hover:bg-amber-400 hover:text-slate-950 transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-950 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium transform translate-y-20 opacity-0 transition-all duration-300 z-[80]">
+    Added to bag!
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-slate-950 text-slate-400 py-12 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div>
+        <div class="flex items-center gap-2 text-white mb-3">
+          <div class="w-7 h-7 bg-amber-400 text-slate-950 flex items-center justify-center rounded font-extrabold">H</div>
+          <span class="text-xl font-extrabold tracking-tight">HUNAX</span>
+        </div>
+        <p class="text-xs leading-relaxed">
+          Your premier multi-brand destination for streetwear tees, tailored check & plain shirts, athletic footwear, formals, and luxury watches.
+        </p>
+      </div>
+      <div>
+        <h4 class="text-white font-bold text-sm mb-3">Categories</h4>
+        <ul class="space-y-2 text-xs">
+          <li><button onclick="filterCategory('T-Shirts')" class="hover:text-white">Branded T-Shirts</button></li>
+          <li><button onclick="filterCategory('Shirts')" class="hover:text-white">Check & Plain Shirts</button></li>
+          <li><button onclick="filterCategory('Sports Shoes')" class="hover:text-white">Sports Shoes</button></li>
+          <li><button onclick="filterCategory('Formal Shoes')" class="hover:text-white">Formal Shoes</button></li>
+          <li><button onclick="filterCategory('Luxury Watches')" class="hover:text-white">Luxury Watches</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-white font-bold text-sm mb-3">Leadership</h4>
+        <ul class="space-y-2 text-xs">
+          <li><span class="text-white font-semibold">CEO:</span> SAQ</li>
+          <li><span class="text-white font-semibold">Director:</span> Afnan Ali</li>
+          <li><span class="text-white font-semibold">Manager:</span> Ehsaan Ul Haque</li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-white font-bold text-sm mb-3">Customer Care</h4>
+        <p class="text-xs">For more info:</p>
+        <p class="text-xs mt-1"><a href="mailto:hunains610@gmail.com" class="hover:text-white">hunains610@gmail.com</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Product Catalog Database
+    const products = [
+      { id: 1, name: "Originals Trefoil Essential Tee", brand: "Adidas", category: "T-Shirts", subType: "Graphic Tee", price: 2499, sizes: ["S", "M", "L", "XL"], image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=600&q=80" },
+      { id: 2, name: "Sportswear Club Cotton T-Shirt", brand: "Nike", category: "T-Shirts", subType: "Solid Tee", price: 2195, sizes: ["S", "M", "L", "XL"], image: "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?auto=format&fit=crop&w=600&q=80" },
+      { id: 3, name: "Monogram Logo Slim Fit T-Shirt", brand: "Calvin Klein", category: "T-Shirts", subType: "Luxury Tee", price: 3999, sizes: ["M", "L", "XL"], image: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=600&q=80" },
+      { id: 4, name: "Essentials No. 1 Logo Crew Tee", brand: "Puma", category: "T-Shirts", subType: "Athletic Tee", price: 1699, sizes: ["S", "M", "L", "XL"], image: "https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=600&q=80" },
+      { id: 5, name: "NB Athletics Heritage Oversized Tee", brand: "New Balance", category: "T-Shirts", subType: "Oversized", price: 2799, sizes: ["S", "M", "L"], image: "https://images.unsplash.com/photo-1562157873-818bc0726f68?auto=format&fit=crop&w=600&q=80" },
+      { id: 6, name: "Classic Crew Neck Supima Tee", brand: "Red Tape", category: "T-Shirts", subType: "Everyday Tee", price: 1199, sizes: ["S", "M", "L", "XL"], image: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?auto=format&fit=crop&w=600&q=80" },
+      { id: 7, name: "Tartans Flannel Check Casual Shirt", brand: "The Bear House", category: "Shirts", subType: "Check Shirt", price: 2495, sizes: ["38", "40", "42", "44"], image: "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=600&q=80" },
+      { id: 8, name: "Crisp Oxford Plain White Formal Shirt", brand: "Calvin Klein", category: "Shirts", subType: "Plain Shirt", price: 5499, sizes: ["38", "40", "42", "44"], image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=600&q=80" },
+      { id: 9, name: "Buffalo Check Button-Down Shirt", brand: "The Bear House", category: "Shirts", subType: "Check Shirt", price: 2299, sizes: ["38", "40", "42"], image: "https://images.unsplash.com/photo-1589310243389-96a5483213a8?auto=format&fit=crop&w=600&q=80" },
+      { id: 10, name: "Midnight Navy Satin Plain Shirt", brand: "Red Tape", category: "Shirts", subType: "Plain Shirt", price: 1899, sizes: ["38", "40", "42", "44"], image: "https://images.unsplash.com/photo-1603252109303-2751441dd157?auto=format&fit=crop&w=600&q=80" },
+      { id: 11, name: "Gingham Micro-Check Poplin Shirt", brand: "Tommy Hilfiger", category: "Shirts", subType: "Check Shirt", price: 4599, sizes: ["38", "40", "42"], image: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=600&q=80" },
+      { id: 12, name: "Air Zoom Pegasus 41 Running Shoes", brand: "Nike", category: "Sports Shoes", subType: "Running", price: 11895, sizes: ["UK 7", "UK 8", "UK 9", "UK 10"], image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80" },
+      { id: 13, name: "Ultraboost Light Performance Shoes", brand: "Adidas", category: "Sports Shoes", subType: "Running", price: 14999, sizes: ["UK 7", "UK 8", "UK 9", "UK 10"], image: "https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=600&q=80" },
+      { id: 14, name: "574 Classic Lifestyle Sneakers", brand: "New Balance", category: "Sports Shoes", subType: "Sneakers", price: 8999, sizes: ["UK 8", "UK 9", "UK 10", "UK 11"], image: "https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=600&q=80" },
+      { id: 15, name: "Velocity Nitro 3 Training Shoes", brand: "Puma", category: "Sports Shoes", subType: "Training", price: 9499, sizes: ["UK 7", "UK 8", "UK 9", "UK 10"], image: "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?auto=format&fit=crop&w=600&q=80" },
+      { id: 16, name: "Handcrafted Leather Oxford Brogues", brand: "Red Tape", category: "Formal Shoes", subType: "Oxfords", price: 3499, sizes: ["UK 7", "UK 8", "UK 9", "UK 10"], image: "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?auto=format&fit=crop&w=600&q=80" },
+      { id: 17, name: "Italian Calfskin Monk Strap Shoes", brand: "Calvin Klein", category: "Formal Shoes", subType: "Monk Strap", price: 12999, sizes: ["UK 8", "UK 9", "UK 10"], image: "https://images.unsplash.com/photo-1533867617858-e7b97e060509?auto=format&fit=crop&w=600&q=80" },
+      { id: 18, name: "Classic Tan Derby Dress Shoes", brand: "Red Tape", category: "Formal Shoes", subType: "Derbies", price: 3199, sizes: ["UK 7", "UK 8", "UK 9", "UK 10"], image: "https://images.unsplash.com/photo-1449505278894-297fdb3edbc1?auto=format&fit=crop&w=600&q=80" },
+      { id: 19, name: "Submariner Date Oystersteel 41mm", brand: "Rolex", category: "Luxury Watches", subType: "Automatic", price: 895000, sizes: ["41mm"], image: "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?auto=format&fit=crop&w=600&q=80" },
+      { id: 20, name: "Speedmaster Moonwatch Professional", brand: "Omega", category: "Luxury Watches", subType: "Chronograph", price: 640000, sizes: ["42mm"], image: "https://images.unsplash.com/photo-1547996160-81dfa63595aa?auto=format&fit=crop&w=600&q=80" },
+      { id: 21, name: "PRX Powermatic 80 Ice Blue Dial", brand: "Tissot", category: "Luxury Watches", subType: "Automatic", price: 68500, sizes: ["40mm"], image: "https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?auto=format&fit=crop&w=600&q=80" },
+      { id: 22, name: "Minimalist Gold Mesh Dress Watch", brand: "Calvin Klein", category: "Luxury Watches", subType: "Quartz", price: 18500, sizes: ["40mm"], image: "https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=600&q=80" }
+    ];
+
+    const categories = ["All", "T-Shirts", "Shirts", "Sports Shoes", "Formal Shoes", "Luxury Watches"];
+    const brands = ["All", "Adidas", "Nike", "Puma", "New Balance", "Calvin Klein", "The Bear House", "Red Tape", "Tommy Hilfiger", "Rolex", "Omega", "Tissot"];
+
+    let selectedCategory = "All";
+    let selectedBrand = "All";
+    let searchQuery = "";
+    let cart = [];
+
+    // Auth & Order Tracking State
+    let loggedInMobile = "";
+    let generatedOtp = "";
+    let activeOrder = null;
+
+    // ================= AUTH & FAKE OTP LOGIC =================
+    function sendOtp() {
+      const mobileInput = document.getElementById("loginMobileInput").value.trim();
+      const errorEl = document.getElementById("mobileError");
+
+      if (mobileInput.length !== 10) {
+        errorEl.classList.remove("hidden");
+        return;
+      }
+
+      errorEl.classList.add("hidden");
+      loggedInMobile = mobileInput;
+      generatedOtp = Math.floor(1000 + Math.random() * 9000).toString();
+
+      document.getElementById("displayPhone").textContent = "+91 " + loggedInMobile;
+      document.getElementById("mobileStep").classList.add("hidden");
+      document.getElementById("otpStep").classList.remove("hidden");
+
+      document.querySelectorAll(".otp-box").forEach(box => box.value = "");
+      document.querySelectorAll(".otp-box")[0].focus();
+
+      setTimeout(() => {
+        triggerFakeSmsPopup();
+      }, 450);
+    }
+
+    function triggerFakeSmsPopup() {
+      document.getElementById("popupOtpCode").textContent = generatedOtp;
+      const banner = document.getElementById("fakeOtpBanner");
+      banner.classList.remove("-translate-y-40", "opacity-0");
+    }
+
+    function hideFakeSms() {
+      const banner = document.getElementById("fakeOtpBanner");
+      banner.classList.add("-translate-y-40", "opacity-0");
+    }
+
+    function autoFillOtp() {
+      const boxes = document.querySelectorAll(".otp-box");
+      generatedOtp.split("").forEach((digit, idx) => {
+        if (boxes[idx]) boxes[idx].value = digit;
+      });
+      hideFakeSms();
+      showToast("OTP Auto-filled!");
+    }
+
+    function moveNext(el, idx) {
+      el.value = el.value.replace(/[^0-9]/g, "");
+      const boxes = document.querySelectorAll(".otp-box");
+      if (el.value && idx < boxes.length - 1) {
+        boxes[idx + 1].focus();
+      }
+    }
+
+    function verifyOtp() {
+      const boxes = document.querySelectorAll(".otp-box");
+      const enteredOtp = Array.from(boxes).map(b => b.value).join("");
+      const otpError = document.getElementById("otpError");
+
+      if (enteredOtp === generatedOtp) {
+        otpError.classList.add("hidden");
+        hideFakeSms();
+        document.getElementById("loginOverlay").classList.add("hidden");
+        document.getElementById("userPhoneBadge").classList.remove("hidden");
+        document.getElementById("navPhoneText").textContent = "+91 " + loggedInMobile;
+        showToast("Welcome to HUNAX! Logged in as +91 " + loggedInMobile);
+      } else {
+        otpError.classList.remove("hidden");
+      }
+    }
+
+    function backToMobile() {
+      hideFakeSms();
+      document.getElementById("otpStep").classList.add("hidden");
+      document.getElementById("mobileStep").classList.remove("hidden");
+    }
+
+    function logout() {
+      loggedInMobile = "";
+      document.getElementById("loginMobileInput").value = "";
+      document.getElementById("otpStep").classList.add("hidden");
+      document.getElementById("mobileStep").classList.remove("hidden");
+      document.getElementById("loginOverlay").classList.remove("hidden");
+    }
+
+    // ================= STORE CATALOG LOGIC =================
+    function init() {
+      renderCategoryTabs();
+      renderBrandFilters();
+      renderProducts();
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById("categoryTabs");
+      container.innerHTML = categories.map(cat => `
+        <button 
+          onclick="filterCategory('${cat}')"
+          class="px-5 py-2.5 rounded-full text-sm font-semibold whitespace-nowrap transition ${
+            selectedCategory === cat 
+              ? 'bg-slate-950 text-white shadow-sm' 
+              : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-400'
+          }">
+          ${cat}
+        </button>
+      `).join("");
+    }
+
+    // Brand marks are shown consistently in the filter bar and on every product card.
+    // The Bear House uses a clear text monogram because a reliable hosted SVG mark is unavailable.
+    function getBrandLogo(brand) {
+      const logos = {
+        "Adidas": "adidas",
+        "Nike": "nike",
+        "Puma": "puma",
+        "New Balance": "newbalance",
+        "Calvin Klein": "calvinklein",
+        "Red Tape": "redtape",
+        "Tommy Hilfiger": "tommyhilfiger",
+        "Rolex": "rolex",
+        "Omega": "omega",
+        "Tissot": "tissot"
+      };
+      return logos[brand] ? `https://cdn.simpleicons.org/${logos[brand]}/111827` : "";
+    }
+
+    function brandLogoMarkup(brand, compact = false) {
+      const logo = getBrandLogo(brand);
+      const size = compact ? "h-7 w-7" : "h-8 w-8";
+      const fallbackMarks = {
+        "Calvin Klein": "CK", "New Balance": "NB", "Tommy Hilfiger": "TH",
+        "The Bear House": "TBH", "Red Tape": "RT"
+      };
+      // Keep names beside brands whose marks may not be immediately recognizable.
+      const showName = ["The Bear House", "Red Tape", "Calvin Klein", "New Balance", "Tommy Hilfiger"].includes(brand);
+      const fallback = fallbackMarks[brand] || brand.split(/\s+/).map(word => word[0]).join("").slice(0, 3);
+      let mark;
+      if (logo) {
+        mark = `<img src="${logo}" alt="${brand} logo" loading="lazy" class="${size} object-contain shrink-0" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'" /><span aria-label="${brand} logo" style="display:none" class="${size} rounded-md bg-slate-100 text-slate-800 items-center justify-center font-black text-[9px] tracking-tight shrink-0">${fallback}</span>`;
+      } else {
+        mark = `<span aria-label="${brand} logo" class="${size} rounded-md bg-slate-100 text-slate-800 inline-flex items-center justify-center font-black text-[9px] tracking-tight shrink-0">${fallback}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-2">${mark}${showName ? `<span class="text-xs font-semibold whitespace-nowrap">${brand}</span>` : ""}</span>`;
+    }
+
+    function renderBrandFilters() {
+      const container = document.getElementById("brandFilters");
+      container.innerHTML = brands.map(brand => `
+        <button 
+          onclick="filterBrand('${brand}')"
+          class="px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition inline-flex items-center gap-2 border ${
+            selectedBrand === brand 
+              ? 'bg-amber-400 text-slate-950 border-amber-400 shadow-sm' 
+              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+          }">
+          ${brand === "All" ? '<span class="font-extrabold text-sm">All</span>' : brandLogoMarkup(brand, true)}
+        </button>
+      `).join("");
+    }
+
+    function filterCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryTabs();
+      renderProducts();
+    }
+
+    function filterBrand(brand) {
+      selectedBrand = brand;
+      renderBrandFilters();
+      renderProducts();
+    }
+
+    function handleSearch(query) {
+      searchQuery = query.toLowerCase().trim();
+      renderProducts();
+    }
+
+    function resetFilters() {
+      selectedCategory = "All";
+      selectedBrand = "All";
+      searchQuery = "";
+      document.getElementById("searchInput").value = "";
+      renderCategoryTabs();
+      renderBrandFilters();
+      renderProducts();
+    }
+
+    function formatINR(amount) {
+      return "₹" + amount.toLocaleString("en-IN");
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById("productGrid");
+      const sortValue = document.getElementById("sortSelect").value;
+
+      let filtered = products.filter(p => {
+        const matchCat = selectedCategory === "All" || p.category === selectedCategory;
+        const matchBrand = selectedBrand === "All" || p.brand === selectedBrand;
+        const matchSearch = !searchQuery || 
+          p.name.toLowerCase().includes(searchQuery) || 
+          p.brand.toLowerCase().includes(searchQuery) || 
+          p.category.toLowerCase().includes(searchQuery) ||
+          p.subType.toLowerCase().includes(searchQuery);
+        return matchCat && matchBrand && matchSearch;
+      });
+
+      if (sortValue === "low") {
+        filtered.sort((a, b) => a.price - b.price);
+      } else if (sortValue === "high") {
+        filtered.sort((a, b) => b.price - a.price);
+      }
+
+      document.getElementById("activeHeading").textContent = 
+        `${selectedBrand !== "All" ? selectedBrand + " — " : ""}${selectedCategory === "All" ? "All Collections" : selectedCategory}`;
+      document.getElementById("productCount").textContent = `${filtered.length} items`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-16 bg-white rounded-2xl border border-slate-200">
+            <p class="text-slate-500 font-medium">No matching products found on HUNAX.</p>
+            <button onclick="resetFilters()" class="mt-3 px-4 py-2 bg-slate-950 text-white text-xs font-bold rounded-full">Reset Filters</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(product => `
+        <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col group">
+          <div class="relative aspect-[4/4] bg-slate-100 overflow-hidden">
+            <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+            <span class="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-slate-950 text-[11px] font-bold px-2.5 py-2 rounded-lg shadow-md inline-flex items-center gap-2 max-w-[85%]">
+              ${brandLogoMarkup(product.brand, false)}
+            </span>
+            <span class="absolute top-3 right-3 bg-slate-950/80 text-white text-[10px] font-semibold px-2 py-1 rounded-md">
+              ${product.subType}
+            </span>
+          </div>
+
+          <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">${product.category}</p>
+              <h3 class="font-bold text-slate-900 text-sm mt-0.5 line-clamp-1">${product.name}</h3>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${product.sizes.map((size, idx) => `
+                <label class="cursor-pointer">
+                  <input type="radio" name="size-${product.id}" value="${size}" ${idx === 0 ? 'checked' : ''} class="peer sr-only" />
+                  <span class="inline-block px-2 py-0.5 text-[11px] font-semibold border border-slate-200 rounded peer-checked:bg-slate-950 peer-checked:text-white peer-checked:border-slate-950 transition">
+                    ${size}
+                  </span>
+                </label>
+              `).join("")}
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-base font-extrabold text-slate-950">${formatINR(product.price)}</span>
+              <button 
+                onclick="addToCart(${product.id})"
+                class="px-3.5 py-2 bg-slate-950 text-white text-xs font-bold rounded-lg hover:bg-amber-400 hover:text-slate-950 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i> Add
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ================= CART & CHECKOUT LOGIC =================
+    function addToCart(productId) {
+      const product = products.find(p => p.id === productId);
+      const sizeInput = document.querySelector(`input[name="size-${productId}"]:checked`);
+      const size = sizeInput ? sizeInput.value : product.sizes[0];
+
+      const existing = cart.find(item => item.id === productId && item.size === size);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ ...product, size, qty: 1 });
+      }
+
+      updateCartUI();
+      showToast(`${product.brand} ${product.name} (${size}) added!`);
+    }
+
+    function updateQty(index, delta) {
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) {
+        cart.splice(index, 1);
+      }
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+      document.getElementById("cartCount").textContent = totalItems;
+      document.getElementById("cartTotal").textContent = formatINR(totalAmount);
+
+      const cartContainer = document.getElementById("cartItems");
+      if (cart.length === 0) {
+        cartContainer.innerHTML = `
+          <div class="text-center py-16 text-slate-400">
+            <i class="fa-solid fa-bag-shopping text-4xl mb-3"></i>
+            <p class="text-sm font-medium">Your HUNAX bag is empty.</p>
+          </div>
+        `;
+        return;
+      }
+
+      cartContainer.innerHTML = cart.map((item, index) => `
+        <div class="flex gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+          <img src="${item.image}" class="w-16 h-16 rounded-lg object-cover bg-white" />
+          <div class="flex-1">
+            <span class="text-[10px] font-bold uppercase text-amber-600">${item.brand}</span>
+            <h4 class="text-xs font-bold text-slate-900 line-clamp-1">${item.name}</h4>
+            <p class="text-[11px] text-slate-500">Size: ${item.size}</p>
+            <div class="flex items-center justify-between mt-2">
+              <span class="text-xs font-extrabold">${formatINR(item.price * item.qty)}</span>
+              <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-md px-1.5 py-0.5">
+                <button onclick="updateQty(${index}, -1)" class="text-xs font-bold px-1 hover:text-amber-600">-</button>
+                <span class="text-xs font-bold">${item.qty}</span>
+                <button onclick="updateQty(${index}, 1)" class="text-xs font-bold px-1 hover:text-amber-600">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function toggleCart() {
+      document.getElementById("cartDrawer").classList.toggle("hidden");
+    }
+
+    function openCheckoutModal() {
+      if (cart.length === 0) {
+        showToast("Your bag is empty!");
+        return;
+      }
+      toggleCart();
+
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+      document.getElementById("checkoutMobile").value = loggedInMobile;
+      document.getElementById("checkoutItemCount").textContent = totalItems;
+      document.getElementById("checkoutTotalAmount").textContent = formatINR(totalAmount);
+      document.getElementById("checkoutModal").classList.remove("hidden");
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById("checkoutModal").classList.add("hidden");
+    }
+
+    function detectCurrentLocation() {
+      const btn = document.getElementById("locateBtn");
+      const locInput = document.getElementById("checkoutLocation");
+
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Locating...`;
+      btn.disabled = true;
+
+      if (!navigator.geolocation) {
+        locInput.value = "Geolocation not supported by browser";
+        resetLocateBtn();
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const lat = position.coords.latitude.toFixed(5);
+          const lon = position.coords.longitude.toFixed(5);
+          try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+            const data = await res.json();
+            if (data && data.display_name) {
+              locInput.value = data.display_name;
+              if (!document.getElementById("checkoutAddress").value.trim()) {
+                document.getElementById("checkoutAddress").value = data.display_name;
+              }
+            } else {
+              locInput.value = `GPS: ${lat}, ${lon}`;
+            }
+          } catch (e) {
+            locInput.value = `GPS Coordinates: ${lat}, ${lon}`;
+          }
+          showToast("Current location detected!");
+          resetLocateBtn();
+        },
+        (err) => {
+          locInput.value = "Location permission blocked in sandbox (Enter manually)";
+          showToast("Enable location permission or type area manually.");
+          resetLocateBtn();
+        },
+        { timeout: 8000 }
+      );
+    }
+
+    function resetLocateBtn() {
+      const btn = document.getElementById("locateBtn");
+      btn.innerHTML = `<i class="fa-solid fa-location-crosshairs"></i> Use Current Location`;
+      btn.disabled = false;
+    }
+
+    function confirmOrder() {
+      const phone = document.getElementById("checkoutMobile").value.trim();
+      const locationVal = document.getElementById("checkoutLocation").value.trim();
+      const address = document.getElementById("checkoutAddress").value.trim();
+
+      if (phone.length !== 10) {
+        showToast("Please enter a valid 10-digit mobile number.");
+        return;
+      }
+      if (!address) {
+        showToast("Please enter your full home delivery address.");
+        return;
+      }
+
+      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const orderId = "HNX-" + Math.floor(10000 + Math.random() * 90000);
+
+      activeOrder = {
+        id: orderId,
+        phone: "+91 " + phone,
+        gpsLocation: locationVal || "Verified Home Zone",
+        address: address,
+        items: [...cart],
+        total: totalAmount,
+        stage: 2, // 0: Confirmed, 1: Packed, 2: Out for Delivery, 3: Arrived at Home
+        eta: "Today by 8:30 PM"
+      };
+
+      cart = [];
+      updateCartUI();
+      closeCheckoutModal();
+      openTrackModal();
+      showToast("Order placed! Viewing live home arrival status.");
+    }
+
+    // ================= HOME ARRIVAL & ORDER TRACKER LOGIC =================
+    function openTrackModal() {
+      const modal = document.getElementById("trackOrderModal");
+      const body = document.getElementById("trackModalBody");
+      const simBtn = document.getElementById("simulateStepBtn");
+
+      if (!activeOrder) {
+        document.getElementById("trackOrderId").textContent = "No Active Order Yet";
+        simBtn.classList.add("hidden");
+        body.innerHTML = `
+          <div class="text-center py-8 space-y-3">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl">
+              <i class="fa-solid fa-house-circle-exclamation"></i>
+            </div>
+            <h4 class="font-bold text-slate-900">No Active Home Delivery Found</h4>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">
+              Add items to your HUNAX bag and place an order with your home address to track exactly when and where your package arrives at home.
+            </p>
+            <button onclick="closeTrackModal()" class="mt-2 px-5 py-2.5 bg-slate-950 text-white text-xs font-bold rounded-full hover:bg-amber-400 hover:text-slate-950 transition">
+              Browse Store
+            </button>
+          </div>
+        `;
+      } else {
+        simBtn.classList.remove("hidden");
+        renderTrackingDetails();
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    function renderTrackingDetails() {
+      if (!activeOrder) return;
+      document.getElementById("trackOrderId").textContent = `Order #${activeOrder.id} • ${formatINR(activeOrder.total)}`;
+
+      const stages = [
+        { title: "Order Confirmed", desc: "Verified by HUNAX Dispatch Team", icon: "fa-clipboard-check" },
+        { title: "Packed at HUNAX Hub", desc: "Quality checked & sealed", icon: "fa-box-open" },
+        { title: "Out for Home Delivery", desc: "Courier partner heading to your home address", icon: "fa-truck-fast" },
+        { title: "Arrived at Your Home", desc: "Delivered safely to your doorstep", icon: "fa-house-circle-check" }
+      ];
+
+      const isDelivered = activeOrder.stage === 3;
+
+      document.getElementById("trackModalBody").innerHTML = `
+        <!-- Visual Home Route Banner -->
+        <div class="bg-slate-950 text-white p-4 rounded-2xl relative overflow-hidden">
+          <div class="flex items-center justify-between text-xs mb-3">
+            <span class="px-2.5 py-1 rounded-full font-bold ${isDelivered ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-400/20 text-amber-400'}">
+              ${isDelivered ? 'DELIVERED AT HOME' : 'ARRIVING AT HOME'}
+            </span>
+            <span class="font-bold text-slate-300">${isDelivered ? 'Completed' : activeOrder.eta}</span>
+          </div>
+
+          <!-- Hub to Home Visual Bar -->
+          <div class="flex items-center justify-between gap-2 my-3 px-2">
+            <div class="flex flex-col items-center">
+              <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-amber-400 text-xs">
+                <i class="fa-solid fa-warehouse"></i>
+              </div>
+              <span class="text-[10px] text-slate-400 mt-1">HUNAX Hub</span>
+            </div>
+
+            <div class="flex-1 h-1.5 bg-slate-800 rounded-full relative overflow-hidden">
+              <div class="h-full bg-amber-400 transition-all duration-500" style="width: ${((activeOrder.stage + 1) / 4) * 100}%"></div>
+            </div>
+
+            <div class="flex flex-col items-center">
+              <div class="w-9 h-9 rounded-full ${isDelivered ? 'bg-emerald-500 text-slate-950' : 'bg-amber-400 text-slate-950 animate-pulse-dot'} flex items-center justify-center text-xs font-bold">
+                <i class="fa-solid fa-house"></i>
+              </div>
+              <span class="text-[10px] text-white font-bold mt-1">Your Home</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Home Destination Card -->
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-1.5">
+          <div class="flex items-center gap-2 text-xs font-extrabold text-slate-950">
+            <i class="fa-solid fa-location-dot text-amber-600"></i>
+            <span>Home Arrival Destination</span>
+          </div>
+          <p class="text-xs font-semibold text-slate-800">${activeOrder.address}</p>
+          <p class="text-[11px] text-slate-500">GPS Pin: ${activeOrder.gpsLocation}</p>
+          <p class="text-[11px] text-slate-600 font-medium">Receiver Contact: ${activeOrder.phone}</p>
+        </div>
+
+        <!-- Step-by-Step Timeline -->
+        <div class="space-y-3">
+          <p class="text-xs font-bold uppercase text-slate-400 tracking-wider">Live Shipment Progress</p>
+          ${stages.map((st, idx) => {
+            const done = idx <= activeOrder.stage;
+            const current = idx === activeOrder.stage;
+            return `
+              <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs shrink-0 ${
+                  done ? 'bg-slate-950 text-amber-400' : 'bg-slate-100 text-slate-400'
+                }">
+                  <i class="fa-solid ${st.icon}"></i>
+                </div>
+                <div class="flex-1 pb-2 border-b border-slate-100">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-bold ${done ? 'text-slate-950' : 'text-slate-400'}">${st.title}</p>
+                    ${current ? '<span class="text-[10px] font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded">CURRENT</span>' : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-500">${st.desc}</p>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function simulateNextDeliveryStep() {
+      if (!activeOrder) return;
+      if (activeOrder.stage < 3) {
+        activeOrder.stage += 1;
+        renderTrackingDetails();
+        if (activeOrder.stage === 3) {
+          showToast("Your HUNAX order has arrived at your home!");
+        }
+      } else {
+        activeOrder.stage = 0;
+        renderTrackingDetails();
+      }
+    }
+
+    function closeTrackModal() {
+      document.getElementById("trackOrderModal").classList.add("hidden");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("translate-y-20", "opacity-0");
+      setTimeout(() => {
+        toast.classList.add("translate-y-20", "opacity-0");
+      }, 2500);
+    }
+
+    init();
+  </script>
+</body>
+</html>
